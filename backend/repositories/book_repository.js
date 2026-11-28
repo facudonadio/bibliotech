@@ -32,7 +32,7 @@
      async create(bookData) 
      {
          const { user_id, filename, title, author, category_id, pages, file_path } = bookData;
-         const [rows] = await db.execute('CALL sp_create_book_v2(?, ?, ?, ?, ?, ?, ?)',
+         const [rows] = await db.execute('CALL sp_create_book(?, ?, ?, ?, ?, ?, ?)',
              [user_id, filename, title, author, category_id, pages, file_path]);
              
          // Los Stored Procedures de inserción fueron diseñados para devolver LAST_INSERT_ID()
@@ -46,7 +46,7 @@
       */
      async findByUserId(userId) 
      {
-         const [rows] = await db.execute('CALL sp_find_books_by_user_v2(?)', [userId]);
+         const [rows] = await db.execute('CALL sp_find_books_by_user(?)', [userId]);
          return rows[0];
      }
  
@@ -58,7 +58,7 @@
       */
      async findById(id, userId) 
      {
-         const [rows] = await db.execute('CALL sp_find_book_by_id_v2(?, ?)', [id, userId]);
+         const [rows] = await db.execute('CALL sp_find_book_by_id(?, ?)', [id, userId]);
          return rows[0][0]; 
      }
  
@@ -106,7 +106,7 @@
       */
      async findAll()
      {
-         const [rows] = await db.execute('CALL sp_find_all_books_v2()');
+         const [rows] = await db.execute('CALL sp_find_all_books()');
          return rows[0];
      }
  }

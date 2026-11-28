@@ -9,16 +9,17 @@
 
 /*
  * @details Configuración inicial del entorno.
- * Durante el bootstrap se suspenden temporalmente las comprobaciones de claves
- * foráneas mientras se construye el esquema completo.
+ * Desactivar 'foreign_key_checks' temporalmente permite borrar y recrear tablas
+ * sin preocuparnos por el orden estricto de las dependencias relacionales.
  */
 SET NAMES utf8mb4;
 SET time_zone = '+00:00';
 SET foreign_key_checks = 0;
 SET sql_mode = 'NO_AUTO_VALUE_ON_ZERO';
 
--- 1. Crear la base de datos si todavía no existe (sin borrar datos existentes)
-CREATE DATABASE IF NOT EXISTS bibliotech CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- 1. Borrar la base de datos si existe y crearla limpia
+DROP DATABASE IF EXISTS bibliotech;
+CREATE DATABASE bibliotech CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE bibliotech;
 
 /*
@@ -207,7 +208,7 @@ END //
 /*
  * @brief Registra los metadatos de un archivo PDF subido al servidor.
  */
-CREATE PROCEDURE sp_create_book_v2(
+CREATE PROCEDURE sp_create_book(
     IN p_user_id INT,
     IN p_filename VARCHAR(255),
     IN p_title VARCHAR(100),
@@ -223,7 +224,7 @@ BEGIN
 END //
 
 -- Listar libros asociados a un usuario específico
-CREATE PROCEDURE sp_find_books_by_user_v2(IN p_user_id INT)
+CREATE PROCEDURE sp_find_books_by_user(IN p_user_id INT)
 BEGIN
     SELECT b.*, c.name AS category
     FROM books b JOIN categories c ON b.category_id = c.id
@@ -235,7 +236,7 @@ END //
  * @note Seguridad: Se exige el p_user_id para evitar que un cliente modifique 
  * un id en la URL y acceda a un libro que no le pertenece (Insecure Direct Object Reference).
  */
-CREATE PROCEDURE sp_find_book_by_id_v2(IN p_id INT, IN p_user_id INT)
+CREATE PROCEDURE sp_find_book_by_id(IN p_id INT, IN p_user_id INT)
 BEGIN
     SELECT b.*, c.name AS category
     FROM books b JOIN categories c ON b.category_id = c.id
@@ -286,7 +287,7 @@ END //
  /**
   * @brief Lista todos los libros con categoría y propietario para el panel admin.
   */
- CREATE PROCEDURE sp_find_all_books_v2()
+ CREATE PROCEDURE sp_find_all_books()
  BEGIN
      SELECT b.*, c.name AS category, u.username AS owner_username
      FROM books b
