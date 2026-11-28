@@ -12,6 +12,7 @@
  const fileHelper = require('../utils/file_helper/file_helper');
  const i18n = require('../utils/i18n/i18n'); // Inyección del gestor de idiomas
  const auditRepository = require('../repositories/audit_repository');
+ const { withTransaction } = require('../utils/dbutils/transaction');
  
  /**
   * @class AdminController
@@ -63,7 +64,7 @@
              const userBooks = await bookRepository.findByUserId(targetUserId);
              
              // El borrado y su evento de auditoría se confirman en una única transacción.
-             const success = await auditRepository.withTransaction(async connection =>
+             const success = await withTransaction(async connection =>
              {
                  const deleted = await userRepository.delete(targetUserId, connection);
 
