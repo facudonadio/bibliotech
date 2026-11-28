@@ -87,11 +87,6 @@ El siguiente árbol resume los archivos y directorios relevantes presentes en el
 bibliotech/
 ├── backend/
 │   ├── config/
-│   │   ├── migrations/
-│   │   │   ├── 001_categories.sql
-│   │   │   ├── 002_book_metadata.sql
-│   │   │   ├── 003_audit_logs.sql
-│   │   │   └── 004_delete_affected_rows.sql
 │   │   ├── db.js
 │   │   ├── delete.sql
 │   │   ├── init.sql
@@ -220,40 +215,17 @@ Consideraciones de seguridad:
 
 ### 4. Preparar la base de datos
 
-Elegí **un solo escenario** según el estado de tu base de datos. No combines la inicialización completa con las migraciones.
-
-#### A. Instalación nueva
-
-Usá esta alternativa únicamente si todavía no existe una base Bibliotech que quieras conservar.
-
 Desde `backend/`, ejecutá:
 
 ```bash
 node utils/dbutils/db_setup.js
 ```
 
-El script lee y ejecuta `config/init.sql`. El archivo crea la base `bibliotech`, el usuario de aplicación, las tablas, las categorías iniciales y los procedimientos almacenados correspondientes a la versión actual del proyecto.
+El script lee y ejecuta `config/init.sql`. El archivo crea la base `bibliotech`, el usuario de aplicación, las tablas, las categorías iniciales y los procedimientos almacenados.
 
 Si no podés utilizar las condiciones de conexión administrativa que espera `db_setup.js`, importá `backend/config/init.sql` desde MySQL Workbench, phpMyAdmin u otro cliente SQL con permisos administrativos.
 
-**Importante:** `init.sql` es un script de inicialización completa, no una migración incremental. No lo ejecutes sobre una base existente que contenga datos que quieras conservar. No lo vuelvas a ejecutar como método de actualización.
-
-#### B. Actualización de una base existente
-
-Usá esta alternativa solamente para actualizar una base Bibliotech de una versión anterior que todavía no tenga aplicados estos cambios.
-
-1. Realizá un respaldo completo de la base antes de empezar.
-2. Verificá que la base corresponda al esquema anterior esperado por las migraciones.
-3. Ejecutá cada archivo **una sola vez y en el orden indicado**:
-   - `backend/config/migrations/001_categories.sql`
-   - `backend/config/migrations/002_book_metadata.sql`
-   - `backend/config/migrations/003_audit_logs.sql`
-   - `backend/config/migrations/004_delete_affected_rows.sql`
-4. Comprobá que cada migración finalice correctamente antes de ejecutar la siguiente.
-
-Las migraciones están destinadas a una base existente llamada `bibliotech`. La migración 002 requiere la 001; la 003 requiere las dos anteriores; y la 004 requiere la 003. No ejecutes nuevamente una migración ya aplicada.
-
-**No ejecutes estas migraciones sobre una base creada desde cero con el `init.sql` actual:** ese archivo ya contiene las estructuras y procedimientos de la versión final. Tampoco ejecutes `init.sql` sobre una base existente para intentar actualizarla.
+**Importante:** `init.sql` borra la base `bibliotech` si existe y la vuelve a crear desde cero. Cada ejecución elimina todos los usuarios, libros y registros de auditoría almacenados. Los archivos PDF de `backend/uploads/` no se borran.
 
 ### 5. Iniciar el servidor
 
