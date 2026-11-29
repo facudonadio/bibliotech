@@ -18,6 +18,7 @@
  const Required = require('../utils/validator/rules/required');
  const MinLength = require('../utils/validator/rules/min_length');
  const PositiveNumber = require('../utils/validator/rules/positive_number');
+ const PositiveInteger = require('../utils/validator/rules/positive_integer');
  const fileHelper = require('../utils/file_helper/file_helper');
  
  const validationMiddleware = {
@@ -99,13 +100,11 @@
  
              validator.validateThis(title).with(new Required("CT_REQ_TITLE"));
              validator.validateThis(author).with(new Required("CT_REQ_AUTHOR"));
-             validator.validateThis(category_id).with(new Required("CT_REQ_CATEGORY"));
-             if (!Number.isInteger(Number(category_id)) || Number(category_id) <= 0)
-             {
-                 throw new Error(validator.i18n.getMessage('CT_BOOK_CATEGORY_INVALID'));
-             }
+             validator.validateThis(category_id)
+                      .with(new Required("CT_REQ_CATEGORY"))
+                      .with(new PositiveInteger("CT_REQ_CATEGORY"));
              validator.validateThis(pages).with(new PositiveNumber("CT_PAGES_POSITIVE"));
- 
+
              next();
          } 
          catch (error) 
@@ -124,49 +123,29 @@
      },
 
      /**
-      * @brief Valida el ID y los metadatos enviados para editar un libro.
-      * @param {Object} req Petición HTTP con ID y metadatos en el cuerpo JSON.
+      * @brief Valida los metadatos enviados para editar un libro existente.
+      * @param {Object} req Petición HTTP (req.body en formato JSON, sin archivo adjunto).
       * @param {Object} res Respuesta HTTP para errores de validación.
       * @param {Function} next Continúa hacia el controlador si todos los campos son válidos.
-      * @details Esta ruta recibe JSON y nunca procesa archivos PDF; valida presencia,
-      *          tipos, longitudes y valores positivos antes de acceder al repositorio.
+      * @note A diferencia de validateBookUpload, no se exige req.file ni se realiza rollback
+      *       de archivo. Los valores numéricos se convierten antes de llegar al controlador.
       */
      validateBookMetadata: (req, res, next) =>
      {
          const validator = new Validator();
          const { title, author, category_id, pages } = req.body;
-         const bookId = Number(req.params.id);
 
          try
          {
-             if (!Number.isInteger(bookId) || bookId <= 0)
-             {
-                 throw new Error(validator.i18n.getMessage('CT_BOOK_ID_INVALID'));
-             }
-
+             validator.validateThis(req.params.id).with(new PositiveInteger("CT_BOOK_NOT_FOUND"));
              validator.validateThis(title).with(new Required("CT_REQ_TITLE"));
              validator.validateThis(author).with(new Required("CT_REQ_AUTHOR"));
-             validator.validateThis(category_id).with(new Required("CT_REQ_CATEGORY"));
+             validator.validateThis(category_id)
+                      .with(new Required("CT_REQ_CATEGORY"))
+                      .with(new PositiveInteger("CT_REQ_CATEGORY"));
              validator.validateThis(pages).with(new PositiveNumber("CT_PAGES_POSITIVE"));
 
-             if (typeof title !== 'string' || typeof author !== 'string')
-             {
-                 throw new Error(validator.i18n.getMessage('CT_BOOK_METADATA_TEXT'));
-             }
-             if (title.trim().length > 100 || author.trim().length > 100)
-             {
-                 throw new Error(validator.i18n.getMessage('CT_BOOK_METADATA_LENGTH'));
-             }
-             if (!Number.isInteger(Number(category_id)) || Number(category_id) <= 0)
-             {
-                 throw new Error(validator.i18n.getMessage('CT_BOOK_CATEGORY_INVALID'));
-             }
-             if (!Number.isInteger(Number(pages)) || Number(pages) <= 0)
-             {
-                 throw new Error(validator.i18n.getMessage('CT_BOOK_PAGES_INTEGER'));
-             }
-
-             req.params.id = bookId;
+             req.params.id = Number(req.params.id);
              req.body.category_id = Number(category_id);
              req.body.pages = Number(pages);
              next();
